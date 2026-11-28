@@ -1,0 +1,41 @@
+# Test build of the stock-lcd branch (Melodee 1.6.1 + the stock FM-1 panel table): the same build as release.yml's
+# firmware job (./build.sh --release, identity FM-1_91061), uploaded as the "packages" artifact; nothing published.
+name: build-gamma
+on:
+  push:
+    branches: [stock-lcd]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      tests-block: true
+      build: |
+        set -euo pipefail
+        export PARALLEL=2 MELODEE_DUAL_CORE=1 MELODEE_CORE1_FALLBACK=0
+        export MELODEE_RAM_AUDIO=1 MELODEE_CACHE_RAM=1 MELODEE_ADMISSION=0
+        export MELODEE_AUDIO_PROFILE=0 MELODEE_AUDIO_BENCH=0
+        sudo apt-get update
+        sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
+        python3 -m pip install -r tools/requirements-build.txt mido
+        npm ci --prefix web
+        test "$(git -C "$AC79_SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
+        version=$(python3 tools/fm1_recover.py --version | awk '{print $NF}')
+        ./build.sh --release "$version"
+        mkdir -p build/release-assets
+        cp "build/release-$version/"*.fwsc build/release-assets/
+        cp build/melodee-res.bin "build/release-assets/melodee-$version-res.bin"
+      test: |
+        set -euo pipefail
+        export PARALLEL=2 MELODEE_DUAL_CORE=1 MELODEE_CORE1_FALLBACK=0
+        export MELODEE_RAM_AUDIO=1 MELODEE_CACHE_RAM=1 MELODEE_ADMISSION=0
+        export MELODEE_AUDIO_PROFILE=0 MELODEE_AUDIO_BENCH=0
+        tests/run_tests.sh
+      packages: build/release-assets/*
