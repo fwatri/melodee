@@ -29,6 +29,7 @@ jobs:
         test "$(git -C "$AC79_SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
         version=$(python3 tools/fm1_recover.py --version | awk '{print $NF}')
         ./build.sh --release "$version"
+        cp "build/melodee-$version.fwsc" build/melodee.fwsc
         mkdir -p build/release-assets
         cp "build/release-$version/"*.fwsc build/release-assets/
         cp build/melodee-res.bin "build/release-assets/melodee-$version-res.bin"
